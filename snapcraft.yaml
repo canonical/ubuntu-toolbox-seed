@@ -1,0 +1,34 @@
+name: ubuntu-toolbox-seed
+base: bare
+build-base: core26
+version: "26.04+20261106"
+summary: Offline Ubuntu 26.04 toolbox image seed
+description: |
+  Read-only content snap carrying the uncompressed OCI image layout for
+  localhost/ubuntu-toolbox:26.04. The distrobox snap imports it into the
+  per-user containers/storage graphroot with rootless native overlayfs.
+  Contains no apps or daemons.
+confinement: strict
+grade: stable
+
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+
+slots:
+  ubuntu-toolbox-seed:
+    interface: content
+    content: ubuntu-toolbox-seed
+    read:
+      - $SNAP/seed
+
+parts:
+  seed-payload:
+    plugin: nil
+    override-build: |
+      set -eu
+      test -f "${CRAFT_PROJECT_DIR}/seed/oci/index.json"
+      test -f "${CRAFT_PROJECT_DIR}/seed/manifest.json"
+      install -d "${CRAFT_PART_INSTALL}/seed"
+      cp -a "${CRAFT_PROJECT_DIR}/seed/." "${CRAFT_PART_INSTALL}/seed/"
