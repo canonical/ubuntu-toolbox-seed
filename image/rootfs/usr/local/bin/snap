@@ -1,0 +1,10 @@
+#!/bin/sh
+# snapd cannot run inside this rootless toolbox container. Point users to
+# the Ubuntu Core host, where snaps are managed.
+cat >&2 <<'EOF'
+Snap is not available in this terminal environment.
+
+Install desktop applications on Ubuntu Core from App Center.
+To run snap commands that manage the host, open Console (the host terminal).
+EOF
+exit 1

@@ -88,6 +88,46 @@ if LC_ALL=C grep -Eq '(^|/)home/ubuntu(/|$)' <<< "$tar_listing"; then
 fi
 LC_ALL=C grep -Eq '(^|/)home/?$' <<< "$tar_listing" ||
     die "layer blob missing /home directory"
+
+# New containers explain that snapd is unsupported instead of silently
+# pulling in a snap-transition stub from APT.
+for path in usr/local/bin/snap usr/local/libexec/toolbox-apt-guard \
+    etc/apt/apt.conf.d/00toolbox-no-snap; do
+    LC_ALL=C grep -qx "$path" <<< "$tar_listing" ||
+        die "layer blob missing $path"
+done
+layer_mode() {
+    tar -tvf "$layer_blob" "$1" | awk 'NR == 1 { print $1 }'
+}
+[ "$(layer_mode usr/local/bin/snap)" = "-rwxr-xr-x" ] ||
+    die "snap explainer is not mode 0755"
+[ "$(layer_mode usr/local/libexec/toolbox-apt-guard)" = "-rwxr-xr-x" ] ||
+    die "APT snapd guard is not mode 0755"
+[ "$(layer_mode etc/apt/apt.conf.d/00toolbox-no-snap)" = "-rw-r--r--" ] ||
+    die "APT snapd guard config is not mode 0644"
+snap_explainer="$(tar -xOf "$layer_blob" usr/local/bin/snap)" ||
+    die "cannot extract snap explainer"
+grep -Fq 'Snap is not available in this terminal environment.' <<< "$snap_explainer" ||
+    die "snap explainer missing explanation"
+grep -Fq 'open Console (the host terminal)' <<< "$snap_explainer" ||
+    die "snap explainer missing host Console direction"
+grep -qx 'exit 1' <<< "$snap_explainer" ||
+    die "snap explainer must fail"
+apt_guard="$(tar -xOf "$layer_blob" usr/local/libexec/toolbox-apt-guard)" ||
+    die "cannot extract APT snapd guard"
+grep -Fq 'APT_HOOK_INFO_FD' <<< "$apt_guard" ||
+    die "APT snapd guard does not read APT hook input"
+grep -Fq 'Installing snapd is not supported' <<< "$apt_guard" ||
+    die "APT snapd guard missing explanation"
+apt_guard_conf="$(tar -xOf "$layer_blob" etc/apt/apt.conf.d/00toolbox-no-snap)" ||
+    die "cannot extract APT snapd guard config"
+grep -Fq '/usr/local/libexec/toolbox-apt-guard' <<< "$apt_guard_conf" ||
+    die "APT snapd guard config does not reference the hook"
+grep -Fq '::Version "2"' <<< "$apt_guard_conf" ||
+    die "APT snapd guard config does not select protocol version 2"
+if LC_ALL=C grep -Eq '^snapd=' "$seed_dir/package-manifest.txt" 2>/dev/null; then
+    die "package manifest unexpectedly includes snapd"
+fi
 if LC_ALL=C grep -aq 'user.containers.override_stat' "$layer_blob"; then
     die "layer blob contains user.containers.override_stat xattrs"
 fi

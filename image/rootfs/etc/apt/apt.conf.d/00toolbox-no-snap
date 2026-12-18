@@ -1,0 +1,2 @@
+DPkg::Pre-Install-Pkgs {"/usr/local/libexec/toolbox-apt-guard";};
+DPkg::Tools::options::/usr/local/libexec/toolbox-apt-guard::Version "2";

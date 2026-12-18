@@ -50,3 +50,17 @@ RUN set -eux; \
     rm -rf /home/ubuntu; \
     test ! -e /home/ubuntu; \
     test -d /home
+
+# snapd cannot run in this rootless container. Ubuntu's browser and
+# Thunderbird packages are snap-transition stubs that pull in snapd, so
+# refuse snapd installs in APT and leave an explainer on PATH for direct
+# "snap" invocations. These are user guidance, not a security boundary.
+COPY rootfs/ /
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/snap /usr/local/libexec/toolbox-apt-guard; \
+    chmod 0644 /etc/apt/apt.conf.d/00toolbox-no-snap; \
+    test -x /usr/local/bin/snap; \
+    test -x /usr/local/libexec/toolbox-apt-guard; \
+    sh -n /usr/local/bin/snap; \
+    bash -n /usr/local/libexec/toolbox-apt-guard; \
+    if /usr/local/bin/snap >/dev/null 2>&1; then exit 1; fi

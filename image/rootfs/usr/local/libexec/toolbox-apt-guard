@@ -1,0 +1,49 @@
+#!/bin/bash
+# APT DPkg::Pre-Install-Pkgs hook (protocol version 2).
+# Refuse transactions that would install or upgrade snapd. Ubuntu's browser
+# and Thunderbird packages are snap transitional packages that Pre-Depend on
+# snapd, and snapd cannot run inside this rootless container.
+set -u
+
+fd="${APT_HOOK_INFO_FD:-0}"
+if ! input="$(cat <&"$fd")"; then
+    printf 'toolbox-apt-guard: cannot read APT hook information\n' >&2
+    exit 1
+fi
+
+blocked=0
+while IFS= read -r line; do
+    case "$line" in
+        snapd|snapd_*.deb|*/snapd_*.deb)
+            # Fallback for non-v2 hook input (package names or .deb paths).
+            blocked=1
+            continue
+            ;;
+    esac
+    pkg="${line%% *}"
+    case "$pkg" in
+        snapd|snapd:*)
+            # Protocol v2 lines look like:
+            #   snapd - < VERSION /path/snapd_VERSION_arch.deb
+            #   snapd - < VERSION **CONFIGURE**
+            # A removal line contains ' > ' instead. Do not block removals.
+            case "$line" in
+                *" < "*|*"**INSTALL**"*|*"**CONFIGURE**"*)
+                    blocked=1
+                    ;;
+            esac
+            ;;
+    esac
+done <<< "$input"
+
+if [ "$blocked" -eq 1 ]; then
+    cat >&2 <<'EOF'
+Installing snapd is not supported in this terminal environment.
+
+Chromium, Thunderbird, and Firefox are snap packages on Ubuntu Core. Install
+desktop applications from App Center, or open Console (the host terminal) to
+manage host snaps.
+EOF
+    exit 1
+fi
+exit 0
