@@ -75,9 +75,9 @@ image's `/home/ubuntu` directory (for its default UID 1000 user) is removed;
 `/home` and the `ubuntu` passwd/group entries remain.
 
 `snapd` is not installed in the seed and cannot run in this rootless
-container. Ubuntu's Chromium, Thunderbird, and Firefox packages are
-snap-transition stubs that `Pre-Depends: snapd`, so several guards are baked
-into the image instead:
+container. Ubuntu's Chromium, Firefox, Thunderbird, and `fwupd-snap`
+packages (and their transition companions) are snap-transition stubs that
+`Pre-Depends: snapd`, so several guards are baked into the image instead:
 
 - `/etc/apt/preferences.d/00toolbox-no-snap` pins `snapd` to priority `-1`,
   so APT cannot select or download it even through tools that bypass the
@@ -106,8 +106,8 @@ These guards are user guidance, not a security boundary: the container root
 can remove them. Existing containers retain their old rootfs and guards until
 recreated from a refreshed seed image.
 
-Reference image: `image_id=41b8deea4e628f40c6e1adc3aea62866da88585866ea393307f9c1a3be51bd9f`,
-layer blob `2612e963618bd9f8a0a982a055579c4a979c7e3eae2e289fe4092db6c1a85baa`.
+Reference image: `image_id=b285d42b5d1eabfc984df95e099a672df6828158b4ea4ce9574279d1552a055d`,
+layer blob `eeee93b30be56af1c6700ecc890fe252fe4287b1e644f21213c3a5d31beab98c`.
 
 ## Seed payload format
 
@@ -127,8 +127,8 @@ layer blob `2612e963618bd9f8a0a982a055579c4a979c7e3eae2e289fe4092db6c1a85baa`.
 - `SHA256SUMS` — SHA-256 checksums for every file in `oci/` and the metadata
   files
 
-Reference payload sizes: uncompressed payload tree 132,603,873 bytes
-(132,597,760-byte layer tar + JSON metadata); OCI layer media type
+Reference payload sizes: uncompressed payload tree 132,604,385 bytes
+(132,598,272-byte layer tar + JSON metadata); OCI layer media type
 `application/vnd.oci.image.layer.v1.tar`; layer blob magic is a POSIX tar
 header (`ustar` at offset 257), not gzip/zstd/xz/bzip2; `rootfs.diff_ids[0]`
 matches the layer digest. There is no `user.containers.override_stat` xattr in
@@ -158,8 +158,8 @@ The distrobox snap's matching plug (`content: ubuntu-toolbox-seed`,
 
 Reference snap:
 
-- file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,936,576 bytes
-- SHA-256 `81470fc49031e884ac19687f9989f3d5b539bbb728b70d748e5f9ba89f504982`
+- file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,940,672 bytes
+- SHA-256 `1077ae12690cef57a8eac5084e5d499d250b325817cfeed13f756b5e04402656`
 - SquashFS 4:0, compression **xz**, block size 131072, xattrs not stored (none
   are needed), inodes 18
 - payload files are copied uncompressed under `squashfs-root/seed/`; no
@@ -210,7 +210,7 @@ with only loopback):
   startup; both offline). Import is a full local copy of the ~133 MB layer,
   not a mount/reference to the seed.
 - Result: `localhost/ubuntu-toolbox:26.04`, image ID
-  `41b8de…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
+  `b285d4…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
   `Supports shifting:false`, no `fuse-overlayfs` process.
 - Container checks: `/usr/bin/sudo.ws` and `/usr/bin/passwd` `4755:0:0`,
   `/etc/shadow` `640:0:42`, `/etc/sudoers` `440:0:0`, `/bin/true`,
@@ -231,8 +231,8 @@ with only loopback):
   `apt-get install --help` and `--version` pass through. After
   `apt-get update`, `apt-get install -y hello` succeeds, while `apt install`
   and `apt-get install` of `firefox`, `thunderbird`, `chromium-browser`, or
-  `snapd` exit 100 with the snapd message and leave zero `.deb` files in the
-  cache. Explicit `apt-get -s install firefox` and the absolute
+  `snapd` exit 100 with the non-exhaustive snap examples and Ubuntu Core
+  Desktop guidance, leaving zero `.deb` files in the cache. Explicit `apt-get -s install firefox` and the absolute
   `/usr/bin/apt-get` path bypass the wrapper and hit the pin's generic
   solver error with no downloads; `snapd` is not installed.
 - Seed removal/refresh safety: after import, removing the seed payload does
