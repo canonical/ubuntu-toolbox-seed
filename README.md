@@ -106,8 +106,8 @@ These guards are user guidance, not a security boundary: the container root
 can remove them. Existing containers retain their old rootfs and guards until
 recreated from a refreshed seed image.
 
-Reference image: `image_id=b285d42b5d1eabfc984df95e099a672df6828158b4ea4ce9574279d1552a055d`,
-layer blob `eeee93b30be56af1c6700ecc890fe252fe4287b1e644f21213c3a5d31beab98c`.
+Reference image: `image_id=c1711bb8c09cca8dcabccc0fd776b7461fd4909951698848a16b1b48ace6f713`,
+layer blob `7a986e1208141164cf85c87429e69c87d43dfff10ae5496a54c189e10339056f`.
 
 ## Seed payload format
 
@@ -127,8 +127,8 @@ layer blob `eeee93b30be56af1c6700ecc890fe252fe4287b1e644f21213c3a5d31beab98c`.
 - `SHA256SUMS` — SHA-256 checksums for every file in `oci/` and the metadata
   files
 
-Reference payload sizes: uncompressed payload tree 132,604,385 bytes
-(132,598,272-byte layer tar + JSON metadata); OCI layer media type
+Reference payload sizes: uncompressed payload tree 132,604,897 bytes
+(132,598,784-byte layer tar + JSON metadata); OCI layer media type
 `application/vnd.oci.image.layer.v1.tar`; layer blob magic is a POSIX tar
 header (`ustar` at offset 257), not gzip/zstd/xz/bzip2; `rootfs.diff_ids[0]`
 matches the layer digest. There is no `user.containers.override_stat` xattr in
@@ -159,7 +159,7 @@ The distrobox snap's matching plug (`content: ubuntu-toolbox-seed`,
 Reference snap:
 
 - file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,940,672 bytes
-- SHA-256 `1077ae12690cef57a8eac5084e5d499d250b325817cfeed13f756b5e04402656`
+- SHA-256 `2fbe5419b1b30a35d57aab9ea7dddff5141cab518d764a8455211fde5f4384f5`
 - SquashFS 4:0, compression **xz**, block size 131072, xattrs not stored (none
   are needed), inodes 18
 - payload files are copied uncompressed under `squashfs-root/seed/`; no
@@ -210,7 +210,7 @@ with only loopback):
   startup; both offline). Import is a full local copy of the ~133 MB layer,
   not a mount/reference to the seed.
 - Result: `localhost/ubuntu-toolbox:26.04`, image ID
-  `b285d4…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
+  `c1711b…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
   `Supports shifting:false`, no `fuse-overlayfs` process.
 - Container checks: `/usr/bin/sudo.ws` and `/usr/bin/passwd` `4755:0:0`,
   `/etc/shadow` `640:0:42`, `/etc/sudoers` `440:0:0`, `/bin/true`,
