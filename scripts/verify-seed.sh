@@ -91,8 +91,11 @@ LC_ALL=C grep -Eq '(^|/)home/?$' <<< "$tar_listing" ||
 
 # New containers explain that snapd is unsupported instead of silently
 # pulling in a snap-transition stub from APT.
-for path in usr/local/bin/snap usr/local/libexec/toolbox-apt-guard \
-    etc/apt/apt.conf.d/00toolbox-no-snap; do
+for path in usr/local/bin/snap usr/local/bin/apt usr/local/bin/apt-get \
+    usr/local/libexec/toolbox-apt-guard \
+    usr/local/libexec/toolbox-apt-preflight \
+    etc/apt/apt.conf.d/00toolbox-no-snap \
+    etc/apt/preferences.d/00toolbox-no-snap; do
     LC_ALL=C grep -qx "$path" <<< "$tar_listing" ||
         die "layer blob missing $path"
 done
@@ -103,8 +106,15 @@ layer_mode() {
     die "snap explainer is not mode 0755"
 [ "$(layer_mode usr/local/libexec/toolbox-apt-guard)" = "-rwxr-xr-x" ] ||
     die "APT snapd guard is not mode 0755"
+for path in usr/local/bin/apt usr/local/bin/apt-get \
+    usr/local/libexec/toolbox-apt-preflight; do
+    [ "$(layer_mode "$path")" = "-rwxr-xr-x" ] ||
+        die "APT preflight file $path is not mode 0755"
+done
 [ "$(layer_mode etc/apt/apt.conf.d/00toolbox-no-snap)" = "-rw-r--r--" ] ||
     die "APT snapd guard config is not mode 0644"
+[ "$(layer_mode etc/apt/preferences.d/00toolbox-no-snap)" = "-rw-r--r--" ] ||
+    die "APT snapd pin is not mode 0644"
 snap_explainer="$(tar -xOf "$layer_blob" usr/local/bin/snap)" ||
     die "cannot extract snap explainer"
 grep -Fq 'Snap is not available in this terminal environment.' <<< "$snap_explainer" ||
@@ -125,6 +135,30 @@ grep -Fq '/usr/local/libexec/toolbox-apt-guard' <<< "$apt_guard_conf" ||
     die "APT snapd guard config does not reference the hook"
 grep -Fq '::Version "2"' <<< "$apt_guard_conf" ||
     die "APT snapd guard config does not select protocol version 2"
+apt_preflight="$(tar -xOf "$layer_blob" usr/local/libexec/toolbox-apt-preflight)" ||
+    die "cannot extract APT preflight helper"
+grep -Fq -- '--simulate' <<< "$apt_preflight" ||
+    die "APT preflight helper does not simulate transactions"
+grep -Fq 'Package lists have not been downloaded yet.' <<< "$apt_preflight" ||
+    die "APT preflight helper missing empty-lists message"
+grep -Fq 'The requested packages require snapd' <<< "$apt_preflight" ||
+    die "APT preflight helper missing snapd message"
+apt_wrapper="$(tar -xOf "$layer_blob" usr/local/bin/apt)" ||
+    die "cannot extract apt wrapper"
+grep -Fq '/usr/local/libexec/toolbox-apt-preflight /usr/bin/apt ' <<< "$apt_wrapper" ||
+    die "apt wrapper does not dispatch to the real apt binary"
+apt_get_wrapper="$(tar -xOf "$layer_blob" usr/local/bin/apt-get)" ||
+    die "cannot extract apt-get wrapper"
+grep -Fq '/usr/local/libexec/toolbox-apt-preflight /usr/bin/apt-get ' <<< "$apt_get_wrapper" ||
+    die "apt-get wrapper does not dispatch to the real apt-get binary"
+apt_pin="$(tar -xOf "$layer_blob" etc/apt/preferences.d/00toolbox-no-snap)" ||
+    die "cannot extract APT snapd pin"
+grep -qx 'Package: snapd' <<< "$apt_pin" ||
+    die "APT snapd pin does not target snapd"
+grep -qx 'Pin: version \*' <<< "$apt_pin" ||
+    die "APT snapd pin does not match all versions"
+grep -qx 'Pin-Priority: -1' <<< "$apt_pin" ||
+    die "APT snapd pin does not block installs"
 if LC_ALL=C grep -Eq '^snapd=' "$seed_dir/package-manifest.txt" 2>/dev/null; then
     die "package manifest unexpectedly includes snapd"
 fi

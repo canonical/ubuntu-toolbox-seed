@@ -1,0 +1,85 @@
+#!/bin/bash
+# Preflight for apt and apt-get. Refuse snap-transition installs before
+# downloading anything, and point out empty package lists on first use.
+set -u
+
+real="${1:-}"
+[ -n "$real" ] || {
+    printf 'toolbox-apt-preflight: missing real APT binary\n' >&2
+    exit 2
+}
+shift
+
+skip_next=0
+explicit_simulate=0
+explicit_help=0
+subcommand=""
+for arg in "$@"; do
+    if [ "$skip_next" -eq 1 ]; then
+        skip_next=0
+        continue
+    fi
+    case "$arg" in
+        --)
+            break
+            ;;
+        -o|-c|-t|-a|--option|--config-file|--target-release|--host-architecture|--architecture)
+            skip_next=1
+            ;;
+        -s|--simulate|--simulate=*)
+            explicit_simulate=1
+            ;;
+        -h|--help|-v|--version)
+            explicit_help=1
+            ;;
+        --*=*|-*)
+            ;;
+        *)
+            if [ -z "$subcommand" ]; then
+                subcommand="$arg"
+            fi
+            ;;
+    esac
+done
+
+if [ "$explicit_simulate" -eq 1 ] || [ "$explicit_help" -eq 1 ]; then
+    exec "$real" "$@"
+fi
+
+case "$subcommand" in
+    install|upgrade|full-upgrade|dist-upgrade|dselect-upgrade|reinstall)
+        ;;
+    *)
+        exec "$real" "$@"
+        ;;
+esac
+
+lists_present=0
+for list in /var/lib/apt/lists/*_Packages*; do
+    if [ -f "$list" ]; then
+        lists_present=1
+        break
+    fi
+done
+if [ "$lists_present" -eq 0 ]; then
+    cat >&2 <<'EOF'
+Package lists have not been downloaded yet.
+Run 'sudo apt update' first, then try again.
+EOF
+    exit 100
+fi
+
+sim_out="$(LC_ALL=C "$real" --simulate "$@" 2>&1 </dev/null)"
+if printf '%s\n' "$sim_out" |
+    grep -Eq '(^|[^[:alnum:]_.+-])snapd([^[:alnum:]_.+-]|$)'; then
+    cat >&2 <<'EOF'
+The requested packages require snapd, which is not supported in this terminal environment.
+
+Chromium, Firefox, and Thunderbird are snap packages on Ubuntu Core. Install
+desktop applications from App Center, or open Console (the host terminal) to
+manage host snaps.
+EOF
+    exit 100
+fi
+
+exec "$real" "$@"

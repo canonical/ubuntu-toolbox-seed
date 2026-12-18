@@ -57,10 +57,17 @@ RUN set -eux; \
 # "snap" invocations. These are user guidance, not a security boundary.
 COPY rootfs/ /
 RUN set -eux; \
-    chmod 0755 /usr/local/bin/snap /usr/local/libexec/toolbox-apt-guard; \
-    chmod 0644 /etc/apt/apt.conf.d/00toolbox-no-snap; \
+    chmod 0755 /usr/local/bin/snap /usr/local/bin/apt /usr/local/bin/apt-get \
+        /usr/local/libexec/toolbox-apt-guard \
+        /usr/local/libexec/toolbox-apt-preflight; \
+    chmod 0644 /etc/apt/apt.conf.d/00toolbox-no-snap \
+        /etc/apt/preferences.d/00toolbox-no-snap; \
     test -x /usr/local/bin/snap; \
+    test -x /usr/local/bin/apt; \
+    test -x /usr/local/bin/apt-get; \
     test -x /usr/local/libexec/toolbox-apt-guard; \
-    sh -n /usr/local/bin/snap; \
-    bash -n /usr/local/libexec/toolbox-apt-guard; \
+    test -x /usr/local/libexec/toolbox-apt-preflight; \
+    sh -n /usr/local/bin/snap /usr/local/bin/apt /usr/local/bin/apt-get; \
+    bash -n /usr/local/libexec/toolbox-apt-guard \
+        /usr/local/libexec/toolbox-apt-preflight; \
     if /usr/local/bin/snap >/dev/null 2>&1; then exit 1; fi

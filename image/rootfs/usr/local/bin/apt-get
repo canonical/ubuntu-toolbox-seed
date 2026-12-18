@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/local/libexec/toolbox-apt-preflight /usr/bin/apt-get "$@"
