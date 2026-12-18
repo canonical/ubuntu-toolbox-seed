@@ -165,7 +165,7 @@ The distrobox snap's matching plug (`content: ubuntu-toolbox-seed`,
 Reference snap:
 
 - file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,961,152 bytes
-- SHA-256 `8485454a724b7bb35e5e7f3db9fe92d21b1e6f564f1544ebdff869344e5ff861`
+- SHA-256 `b147a93382deba348f4de6b165ff9a6fc081c3ff0f3fc4964786cc9943b4ae58`
 - SquashFS 4:0, compression **xz**, block size 131072, xattrs not stored (none
   are needed), inodes 18
 - payload files are copied uncompressed under `squashfs-root/seed/`; no
