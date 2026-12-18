@@ -4,7 +4,7 @@
 cat >&2 <<'EOF'
 Snap is not available in this terminal environment.
 
-Install desktop applications on Ubuntu Core from App Center.
-To run snap commands that manage the host, open Console (the host terminal).
+Install desktop applications from App Center.
+To manage host snaps, open Console (the host terminal) on Ubuntu Core Desktop.
 EOF
 exit 1

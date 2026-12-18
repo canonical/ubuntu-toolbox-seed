@@ -121,6 +121,8 @@ grep -Fq 'Snap is not available in this terminal environment.' <<< "$snap_explai
     die "snap explainer missing explanation"
 grep -Fq 'open Console (the host terminal)' <<< "$snap_explainer" ||
     die "snap explainer missing host Console direction"
+grep -Fq 'Ubuntu Core Desktop.' <<< "$snap_explainer" ||
+    die "snap explainer missing Ubuntu Core Desktop name"
 grep -qx 'exit 1' <<< "$snap_explainer" ||
     die "snap explainer must fail"
 apt_guard="$(tar -xOf "$layer_blob" usr/local/libexec/toolbox-apt-guard)" ||
@@ -143,6 +145,13 @@ grep -Fq 'Package lists have not been downloaded yet.' <<< "$apt_preflight" ||
     die "APT preflight helper missing empty-lists message"
 grep -Fq 'The requested packages require snapd' <<< "$apt_preflight" ||
     die "APT preflight helper missing snapd message"
+grep -Fq 'Applications such as Chromium, Firefox, Thunderbird, and fwupd' \
+    <<< "$apt_preflight" ||
+    die "APT preflight helper missing non-exhaustive app examples"
+grep -Fq 'Ubuntu Core Desktop.' <<< "$apt_preflight" ||
+    die "APT preflight helper missing Ubuntu Core Desktop name"
+grep -Fq 'Ubuntu Core Desktop.' <<< "$apt_guard" ||
+    die "APT snapd guard missing Ubuntu Core Desktop name"
 apt_wrapper="$(tar -xOf "$layer_blob" usr/local/bin/apt)" ||
     die "cannot extract apt wrapper"
 grep -Fq '/usr/local/libexec/toolbox-apt-preflight /usr/bin/apt ' <<< "$apt_wrapper" ||

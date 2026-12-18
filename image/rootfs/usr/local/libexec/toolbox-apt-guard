@@ -40,9 +40,10 @@ if [ "$blocked" -eq 1 ]; then
     cat >&2 <<'EOF'
 Installing snapd is not supported in this terminal environment.
 
-Chromium, Thunderbird, and Firefox are snap packages on Ubuntu Core. Install
-desktop applications from App Center, or open Console (the host terminal) to
-manage host snaps.
+Applications such as Chromium, Firefox, Thunderbird, and fwupd are
+distributed as snaps. Install desktop applications from App Center, or
+open Console (the host terminal) to manage host snaps on
+Ubuntu Core Desktop.
 EOF
     exit 1
 fi
