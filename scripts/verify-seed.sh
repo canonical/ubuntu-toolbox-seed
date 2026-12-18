@@ -119,8 +119,8 @@ snap_explainer="$(tar -xOf "$layer_blob" usr/local/bin/snap)" ||
     die "cannot extract snap explainer"
 grep -Fq 'Snap is not available in this terminal environment.' <<< "$snap_explainer" ||
     die "snap explainer missing explanation"
-grep -Fq 'open Console (the host terminal)' <<< "$snap_explainer" ||
-    die "snap explainer missing host Console direction"
+grep -Fq 'open Ubuntu Core Shell (Ctrl+Alt+Shift+T)' <<< "$snap_explainer" ||
+    die "snap explainer missing Ubuntu Core Shell direction"
 grep -Fq 'Ubuntu Core Desktop.' <<< "$snap_explainer" ||
     die "snap explainer missing Ubuntu Core Desktop name"
 grep -qx 'exit 1' <<< "$snap_explainer" ||
@@ -148,8 +148,12 @@ grep -Fq 'The requested packages require snapd' <<< "$apt_preflight" ||
 grep -Fq 'Applications such as Chromium, Firefox, Thunderbird, and fwupd' \
     <<< "$apt_preflight" ||
     die "APT preflight helper missing non-exhaustive app examples"
+grep -Fq 'open Ubuntu Core Shell (Ctrl+Alt+Shift+T)' <<< "$apt_preflight" ||
+    die "APT preflight helper missing Ubuntu Core Shell direction"
 grep -Fq 'Ubuntu Core Desktop.' <<< "$apt_preflight" ||
     die "APT preflight helper missing Ubuntu Core Desktop name"
+grep -Fq 'open Ubuntu Core Shell (Ctrl+Alt+Shift+T)' <<< "$apt_guard" ||
+    die "APT snapd guard missing Ubuntu Core Shell direction"
 grep -Fq 'Ubuntu Core Desktop.' <<< "$apt_guard" ||
     die "APT snapd guard missing Ubuntu Core Desktop name"
 apt_wrapper="$(tar -xOf "$layer_blob" usr/local/bin/apt)" ||

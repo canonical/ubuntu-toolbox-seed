@@ -88,8 +88,8 @@ packages (and their transition companions) are snap-transition stubs that
   been downloaded yet. Run 'sudo apt update' first...`) instead of APT's
   "Unable to locate package". With lists present it runs the real binary
   with `--simulate` and the same arguments, then prints the App Center /
-  Console explanation and exits 100 if the transaction or solver error
-  mentions `snapd`; otherwise it `exec`s the real command. Explicit
+  Ubuntu Core Shell explanation and exits 100 if the transaction or solver
+  error mentions `snapd`; otherwise it `exec`s the real command. Explicit
   `-s`/`--simulate` and `-h`/`--help`/`--version` pass straight through.
   Both wrappers shadow `/usr/bin/apt` and `/usr/bin/apt-get` via the standard
   `PATH` and `sudo` `secure_path`.
@@ -225,7 +225,8 @@ with only loopback):
   `_apt` uid 42, mode 0700, while parent dirs stay root-owned.
 - Snap guards in the built image: `command -v snap`, `apt` and `apt-get`
   resolve to `/usr/local/bin` both directly and through `sudo`;
-  `snap install thunderbird` exits 1 with the App Center/Console message.
+  `snap install thunderbird` exits 1 with the App Center/Ubuntu Core Shell
+  message.
   On a fresh container with no package lists, `apt-get install -y hello`
   exits 100 with the friendly `sudo apt update` message and no downloads;
   `apt-get install --help` and `--version` pass through. After

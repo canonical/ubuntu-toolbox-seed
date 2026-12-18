@@ -42,7 +42,7 @@ Installing snapd is not supported in this terminal environment.
 
 Applications such as Chromium, Firefox, Thunderbird, and fwupd are
 distributed as snaps. Install desktop applications from App Center, or
-open Console (the host terminal) to manage host snaps on
+open Ubuntu Core Shell (Ctrl+Alt+Shift+T) to manage host snaps on
 Ubuntu Core Desktop.
 EOF
     exit 1
