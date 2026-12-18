@@ -40,3 +40,13 @@ RUN set -eux; \
            /var/log/alternatives.log \
            /tmp/* \
            /var/tmp/*
+
+# The stock base image ships a home directory for its default UID 1000
+# "ubuntu" user. Distrobox provides the real user's home, so the stale
+# /home/ubuntu otherwise appears in new containers beside host homes.
+# Remove only that home directory; keep /home and the ubuntu passwd/group
+# entries so Distrobox's user setup is unaffected.
+RUN set -eux; \
+    rm -rf /home/ubuntu; \
+    test ! -e /home/ubuntu; \
+    test -d /home

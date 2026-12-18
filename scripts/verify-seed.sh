@@ -82,7 +82,12 @@ esac
 # POSIX tar header magic lives at offset 257.
 tar_magic="$(dd if="$layer_blob" bs=1 skip=257 count=5 2>/dev/null)"
 [ "$tar_magic" = "ustar" ] || die "layer blob is not a ustar/POSIX tar"
-tar -tf "$layer_blob" >/dev/null || die "layer blob fails tar listing"
+tar_listing="$(tar -tf "$layer_blob")" || die "layer blob fails tar listing"
+if LC_ALL=C grep -Eq '(^|/)home/ubuntu(/|$)' <<< "$tar_listing"; then
+    die "layer blob contains stale /home/ubuntu home directory"
+fi
+LC_ALL=C grep -Eq '(^|/)home/?$' <<< "$tar_listing" ||
+    die "layer blob missing /home directory"
 if LC_ALL=C grep -aq 'user.containers.override_stat' "$layer_blob"; then
     die "layer blob contains user.containers.override_stat xattrs"
 fi

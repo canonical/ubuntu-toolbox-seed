@@ -15,7 +15,8 @@ there is no shared root-owned containers/storage directory,
   overlayfs, exports the uncompressed OCI layout, writes checksums and
   metadata, and verifies the payload.
 - `scripts/verify-seed.sh` — validates layout, checksums, tag mapping,
-  uncompressed tar media type/magic, and absence of `override_stat` xattrs.
+  uncompressed tar media type/magic, absence of `override_stat` xattrs, and
+  that `/home` exists without the stale base-image `/home/ubuntu`.
 - `build.sh` — builds `./seed`, packs the snap with `snapcraft pack`, and can
   copy the payload and `.snap` to `--output-dir`.
 - `snapcraft.yaml` — `base: bare`, `build-base: core26`, zero apps, content
@@ -66,9 +67,11 @@ varies per pack even though its payload is deterministic.
 The image pre-generates `en_US.UTF-8`, sets `ENV LANG=en_US.UTF-8`, and bakes
 `/.containersetupdone` so `distrobox-init` skips its first-create apt setup
 for offline first container creation. Optional distrobox tools and docs are
-omitted; users install them with `apt-get update && apt-get install`.
-Reference image: `image_id=bf9edc3373495919857ed24407123b22a644005db646831ff768eef976a9a6c8`,
-layer blob `e4a6eb7139856e078a0668b3e1345b0f1d2e55802e706102457c68eee45278bf`.
+omitted; users install them with `apt-get update && apt-get install`. The
+stock base image's `/home/ubuntu` directory (for its default UID 1000 user)
+is removed; `/home` and the `ubuntu` passwd/group entries remain.
+Reference image: `image_id=c40f4efd5c679afba4f87a10403bddb1c146490fc51baa62b5744a0482610b6d`,
+layer blob `a00075d0bfda88521534d375ce1b43af35659949184bf6a1fbe2e500f93f9407`.
 
 ## Seed payload format
 
@@ -88,8 +91,8 @@ layer blob `e4a6eb7139856e078a0668b3e1345b0f1d2e55802e706102457c68eee45278bf`.
 - `SHA256SUMS` — SHA-256 checksums for every file in `oci/` and the metadata
   files
 
-Reference payload sizes: uncompressed payload tree 132,606,532 bytes
-(132,595,712-byte layer tar + JSON metadata); OCI layer media type
+Reference payload sizes: uncompressed payload tree 132,599,072 bytes
+(132,588,032-byte layer tar + JSON metadata); OCI layer media type
 `application/vnd.oci.image.layer.v1.tar`; layer blob magic is a POSIX tar
 header (`ustar` at offset 257), not gzip/zstd/xz/bzip2; `rootfs.diff_ids[0]`
 matches the layer digest. There is no `user.containers.override_stat` xattr in
@@ -119,8 +122,8 @@ The distrobox snap's matching plug (`content: ubuntu-toolbox-seed`,
 
 Reference snap:
 
-- file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,928,384 bytes
-- SHA-256 `99d602f0ab77092e694c438352c91e04924c75133f12c94a2f7932021baa4603`
+- file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,924,288 bytes
+- SHA-256 `770138676a9d13882f557bb17d2be9dcca8fb234ae8a5e7a85e0153aeaa4ccb0`
 - SquashFS 4:0, compression **xz**, block size 131072, xattrs not stored (none
   are needed), inodes 18
 - payload files are copied uncompressed under `squashfs-root/seed/`; no
@@ -171,14 +174,15 @@ with only loopback):
   startup; both offline). Import is a full local copy of the ~133 MB layer,
   not a mount/reference to the seed.
 - Result: `localhost/ubuntu-toolbox:26.04`, image ID
-  `bf9edc…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
+  `c40f4e…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
   `Supports shifting:false`, no `fuse-overlayfs` process.
 - Container checks: `/usr/bin/sudo.ws` and `/usr/bin/passwd` `4755:0:0`,
   `/etc/shadow` `640:0:42`, `/etc/sudoers` `440:0:0`, `/bin/true`,
   `LANG=en_US.UTF-8`, `locale -a` reports `en_US.utf8`, `locale charmap` is
   `UTF-8`, `apt-get install -y sudo` works offline ("already newest"),
-  non-root writes in `/tmp` and `/home/ubuntu` are `664:1000:1000`, and
-  setuid `sudo -n id` returns uid 0 after NOPASSWD setup.
+  `/home/ubuntu` is absent while `/home` exists, non-root writes in `/tmp`
+  are `664:1000:1000`, and setuid `sudo -n id` returns uid 0 after NOPASSWD
+  setup.
 - Offline apt `_apt` sandbox/chown check with a local `file:` repository and a
   dummy package: package installs successfully; apt creates
   `/var/cache/apt/archives/partial` and `/var/lib/apt/lists/partial` owned
@@ -189,8 +193,10 @@ with only loopback):
   the image layer is fully present under the user graphroot and there are no
   symlinks back to the seed. A future seed snap refresh is therefore safe to
   mount/replace; reimport only when the wrapper wants to update the
-  `localhost/ubuntu-toolbox:26.04` tag (existing containers keep their own
-  copied layers in user storage; normal `podman` cleanup/GC applies).
+  `localhost/ubuntu-toolbox:26.04` tag. Existing containers keep their old
+  rootfs (including `/home/ubuntu` from older seeds) until recreated, and new
+  containers pick up the refreshed image only after reimport; normal `podman`
+  cleanup/GC applies.
 
 ## Remaining checks (R3/V3)
 
