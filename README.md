@@ -10,9 +10,11 @@ there is no shared root-owned containers/storage directory,
 ## Repository layout
 
 - `image/Containerfile`, `image/packages.lock` — minimal CLI-only Ubuntu 26.04
-  image recipe (official base digest + pinned snapshot + 7 pinned packages).
+  image recipe (official base digest + pinned snapshot + 8 pinned packages).
 - `image/rootfs/` — files copied into the image: the `snap` explainer, APT
-  pin/hook/preflight wrappers, and their configuration.
+  pin/hook/preflight wrappers and their configuration, plus the
+  `vte-ubuntu-toolbox.sh` profile snippet that reports the active container
+  to Ptyxis via legacy OSC 777 termprops.
 - `scripts/build-seed.sh` — builds the image with rootless Podman native
   overlayfs, exports the uncompressed OCI layout, writes checksums and
   metadata, and verifies the payload.
@@ -61,11 +63,15 @@ varies per pack even though its payload is deterministic.
 - Added packages (`image/packages.lock`):
   `ca-certificates=20260816ubuntu0.26.04.2`,
   `libapparmor1=5.0.2-0ubuntu1~26.04.1`,
+  `libvte-2.91-common=0.84.0-2`,
   `locales=2.43-2ubuntu2.4`, `openssl=3.5.5-1ubuntu3.7`,
   `sudo-common=1.2ubuntu`, `sudo=1.9.17p2-1ubuntu3.2`,
   `tzdata=2026e-0ubuntu0.26.04.1`.
 
-94 packages total (exact installed list in `seed/package-manifest.txt`).
+95 packages total (exact installed list in `seed/package-manifest.txt`).
+`libvte-2.91-common` supplies `/etc/profile.d/vte-2.91.sh` and
+`vte-urlencode-cwd`, so container shells emit OSC 7 and VTE shell
+integration when `VTE_VERSION` is forwarded.
 The image pre-generates `en_US.UTF-8`, sets `ENV LANG=en_US.UTF-8`, and bakes
 `/.containersetupdone` so `distrobox-init` skips its first-create apt setup
 for offline first container creation. APT package lists are intentionally
@@ -106,8 +112,8 @@ These guards are user guidance, not a security boundary: the container root
 can remove them. Existing containers retain their old rootfs and guards until
 recreated from a refreshed seed image.
 
-Reference image: `image_id=c1711bb8c09cca8dcabccc0fd776b7461fd4909951698848a16b1b48ace6f713`,
-layer blob `7a986e1208141164cf85c87429e69c87d43dfff10ae5496a54c189e10339056f`.
+Reference image: `image_id=57f07ebc3604bde126e7eedddc4b62b221ea00d5564d9bbc763df85a467bc125`,
+layer blob `5821e4e02de37237e5e99e35f85bcb355b44358ae5ef0996b6801921fd40515f`.
 
 ## Seed payload format
 
@@ -122,13 +128,13 @@ layer blob `7a986e1208141164cf85c87429e69c87d43dfff10ae5496a54c189e10339056f`.
     POSIX tar** layer blob
 - `manifest.json`, `manifest.txt` — image/tag/digests, layer size/media type,
   SHA-256 values, base/snapshot/epoch, package count, import command
-- `package-manifest.txt` — exact 94 `package=version` entries
+- `package-manifest.txt` — exact 95 `package=version` entries
 - `packages.lock` — input package pins
 - `SHA256SUMS` — SHA-256 checksums for every file in `oci/` and the metadata
   files
 
-Reference payload sizes: uncompressed payload tree 132,604,897 bytes
-(132,598,784-byte layer tar + JSON metadata); OCI layer media type
+Reference payload sizes: uncompressed payload tree 132,676,999 bytes
+(132,664,832-byte layer tar + JSON metadata); OCI layer media type
 `application/vnd.oci.image.layer.v1.tar`; layer blob magic is a POSIX tar
 header (`ustar` at offset 257), not gzip/zstd/xz/bzip2; `rootfs.diff_ids[0]`
 matches the layer digest. There is no `user.containers.override_stat` xattr in
@@ -158,8 +164,8 @@ The distrobox snap's matching plug (`content: ubuntu-toolbox-seed`,
 
 Reference snap:
 
-- file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,940,672 bytes
-- SHA-256 `2fbe5419b1b30a35d57aab9ea7dddff5141cab518d764a8455211fde5f4384f5`
+- file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,961,152 bytes
+- SHA-256 `8485454a724b7bb35e5e7f3db9fe92d21b1e6f564f1544ebdff869344e5ff861`
 - SquashFS 4:0, compression **xz**, block size 131072, xattrs not stored (none
   are needed), inodes 18
 - payload files are copied uncompressed under `squashfs-root/seed/`; no
