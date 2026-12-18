@@ -11,6 +11,8 @@ there is no shared root-owned containers/storage directory,
 
 - `image/Containerfile`, `image/packages.lock` — minimal CLI-only Ubuntu 26.04
   image recipe (official base digest + pinned snapshot + 7 pinned packages).
+- `image/rootfs/` — files copied into the image: the `snap` explainer, the APT
+  pre-install hook that refuses `snapd`, and its APT configuration.
 - `scripts/build-seed.sh` — builds the image with rootless Podman native
   overlayfs, exports the uncompressed OCI layout, writes checksums and
   metadata, and verifies the payload.
@@ -70,8 +72,27 @@ for offline first container creation. Optional distrobox tools and docs are
 omitted; users install them with `apt-get update && apt-get install`. The
 stock base image's `/home/ubuntu` directory (for its default UID 1000 user)
 is removed; `/home` and the `ubuntu` passwd/group entries remain.
-Reference image: `image_id=c40f4efd5c679afba4f87a10403bddb1c146490fc51baa62b5744a0482610b6d`,
-layer blob `a00075d0bfda88521534d375ce1b43af35659949184bf6a1fbe2e500f93f9407`.
+
+`snapd` is not installed in the seed and cannot run in this rootless
+container. Ubuntu's Chromium, Thunderbird, and Firefox packages are
+snap-transition stubs that `Pre-Depends: snapd`, so two guards are baked into
+the image instead:
+
+- `/etc/apt/apt.conf.d/00toolbox-no-snap` installs an APT
+  `DPkg::Pre-Install-Pkgs` hook (`/usr/local/libexec/toolbox-apt-guard`) that
+  aborts any transaction installing or upgrading `snapd`, with a message
+  pointing to App Center for desktop applications and Console for host snap
+  commands. Direct `dpkg -i` bypasses the APT hook.
+- `/usr/local/bin/snap` is a small executable explainer for direct `snap`
+  invocations. It exits with an error and never runs snapd. It shadows
+  `/usr/bin/snap` via the standard `PATH` and `sudo` `secure_path`.
+
+These are user guidance, not a security boundary: the container root can
+remove them. Existing containers retain their old rootfs and guards until
+recreated from a refreshed seed image.
+
+Reference image: `image_id=e1de3b0fa8d8786f6828a51dfc9d2de0dff0f63ca4af9352182081689a9719fd`,
+layer blob `72fd17e6741e956af96dec7046c01f17088257b0b7633d63eaaa3146992fd07d`.
 
 ## Seed payload format
 
@@ -91,8 +112,8 @@ layer blob `a00075d0bfda88521534d375ce1b43af35659949184bf6a1fbe2e500f93f9407`.
 - `SHA256SUMS` — SHA-256 checksums for every file in `oci/` and the metadata
   files
 
-Reference payload sizes: uncompressed payload tree 132,599,072 bytes
-(132,588,032-byte layer tar + JSON metadata); OCI layer media type
+Reference payload sizes: uncompressed payload tree 132,597,880 bytes
+(132,592,128-byte layer tar + JSON metadata); OCI layer media type
 `application/vnd.oci.image.layer.v1.tar`; layer blob magic is a POSIX tar
 header (`ustar` at offset 257), not gzip/zstd/xz/bzip2; `rootfs.diff_ids[0]`
 matches the layer digest. There is no `user.containers.override_stat` xattr in
@@ -123,7 +144,7 @@ The distrobox snap's matching plug (`content: ubuntu-toolbox-seed`,
 Reference snap:
 
 - file `ubuntu-toolbox-seed_26.04+20261106_amd64.snap`, 38,924,288 bytes
-- SHA-256 `770138676a9d13882f557bb17d2be9dcca8fb234ae8a5e7a85e0153aeaa4ccb0`
+- SHA-256 `a4c8cc9141390e2252456483be4af9f649f14f1d2a2fdd99484c4a13722446c4`
 - SquashFS 4:0, compression **xz**, block size 131072, xattrs not stored (none
   are needed), inodes 18
 - payload files are copied uncompressed under `squashfs-root/seed/`; no
@@ -174,7 +195,7 @@ with only loopback):
   startup; both offline). Import is a full local copy of the ~133 MB layer,
   not a mount/reference to the seed.
 - Result: `localhost/ubuntu-toolbox:26.04`, image ID
-  `c40f4e…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
+  `e1de3b…`, GraphDriver `overlay`, `rootless=true`, `Native Overlay Diff:true`,
   `Supports shifting:false`, no `fuse-overlayfs` process.
 - Container checks: `/usr/bin/sudo.ws` and `/usr/bin/passwd` `4755:0:0`,
   `/etc/shadow` `640:0:42`, `/etc/sudoers` `440:0:0`, `/bin/true`,
@@ -187,6 +208,12 @@ with only loopback):
   dummy package: package installs successfully; apt creates
   `/var/cache/apt/archives/partial` and `/var/lib/apt/lists/partial` owned
   `_apt` uid 42, mode 0700, while parent dirs stay root-owned.
+- Snap guards in the built image: `command -v snap` resolves to
+  `/usr/local/bin/snap` both directly and through `sudo`, and
+  `snap install thunderbird` exits 1 with the App Center/Console message.
+  `apt-get install -y hello` succeeds; `apt-get install -y thunderbird` and
+  `apt-get install -y snapd` exit 100 with the guard message before dpkg runs,
+  and `snapd` is not installed.
 - Seed removal/refresh safety: after import, removing the seed payload does
   not affect existing images or containers (a persistent container and new
   containers both started successfully after the seed directory was deleted);
